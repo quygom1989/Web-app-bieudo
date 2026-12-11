@@ -1,0 +1,18 @@
+{
+  "name": "tradingview-pro-studio",
+  "version": "14.5.2",
+  "description": "TradingView Pro Studio Mobile App (Capacitor Android)",
+  "main": "www/index.html",
+  "scripts": {
+    "init:android": "npx cap add android",
+    "sync": "npx cap sync android",
+    "open:android": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

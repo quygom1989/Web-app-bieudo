@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TradingView Pro Studio (Modular v14)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest" defer onload="window.lucide&&lucide.createIcons()"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] },
+                    colors: { tv: { bg: '#131722', panel: '#1e222d', border: '#2a2e39', hover: '#2a2e39', active: '#2962ff', text: '#d1d4dc', muted: '#787b86', up: '#089981', down: '#f23645' } }
+                }
+            }
+        };
+    </script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="h-[100dvh] w-screen flex flex-col font-sans bg-tv-bg text-tv-text">
+    <!-- 1. TOP HEADER -->
+    <header class="h-11 bg-tv-panel border-b border-tv-border flex items-center justify-between px-2.5 shrink-0 z-20 gap-2">
+        <div class="flex items-center space-x-2 min-w-0 overflow-x-auto no-scrollbar">
+            <button id="symbolSelectBtn" class="flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-tv-bg hover:bg-tv-hover border border-tv-border text-white font-bold text-xs shrink-0">
+                <span id="symbolBadge" class="w-4 h-4 rounded-full bg-[#f7931a]/20 text-[#f7931a] text-[10px] flex items-center justify-center">₿</span>
+                <span id="symbolCodeText">CRYPTO:BTCUSD</span>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-tv-muted"></i>
+            </button>
+            <div class="h-4 w-[1px] bg-tv-border shrink-0"></div>
+            <div class="relative flex items-center space-x-0.5 shrink-0" id="timeframeWrapper">
+                <div class="flex items-center space-x-0.5" id="timeframeGroup"></div>
+                <button id="timeframeDropdownBtn" title="Mở danh sách khung thời gian" class="p-1 rounded hover:bg-tv-hover text-tv-muted hover:text-white flex items-center justify-center">
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+            <div class="h-4 w-[1px] bg-tv-border shrink-0"></div>
+            <button id="seriesCycleBtn" class="flex items-center space-x-1 px-2 py-1 rounded-lg bg-tv-bg hover:bg-tv-hover border border-tv-border text-xs shrink-0">
+                <i id="seriesIcon" data-lucide="candlestick-chart" class="w-3.5 h-3.5 text-tv-active"></i>
+                <span id="seriesLabel" class="hidden sm:inline">Nến</span>
+            </button>
+            <button id="indicatorsBtn" class="flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-tv-bg hover:bg-tv-hover border border-tv-border text-xs shrink-0">
+                <span class="font-serif italic font-bold text-tv-active">fx</span>
+                <span>Chỉ báo</span>
+                <span id="activeIndCountBadge" class="hidden px-1.5 rounded-full bg-tv-active/25 text-tv-active font-mono text-[10px] font-bold">0</span>
+            </button>
+            <button id="toggleEditorBtn" class="flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-tv-bg hover:bg-tv-hover border border-tv-border text-xs text-emerald-400 shrink-0">
+                <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
+                <span>Viết Code Indi</span>
+            </button>
+            <div class="h-4 w-[1px] bg-tv-border shrink-0"></div>
+            <div class="flex items-center space-x-0.5 shrink-0">
+                <button id="undoActionBtn" title="Hoàn tác (Undo - Ctrl+Z)" disabled class="p-1.5 rounded-lg bg-tv-bg hover:bg-tv-hover border border-tv-border text-tv-muted hover:text-white disabled:opacity-35 disabled:pointer-events-none transition-colors">
+                    <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+                </button>
+                <button id="redoActionBtn" title="Làm lại (Redo - Ctrl+Y / Ctrl+Shift+Z)" disabled class="p-1.5 rounded-lg bg-tv-bg hover:bg-tv-hover border border-tv-border text-tv-muted hover:text-white disabled:opacity-35 disabled:pointer-events-none transition-colors">
+                    <i data-lucide="redo-2" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+        </div>
+        <div class="flex items-center space-x-2 shrink-0">
+            <div class="hidden lg:flex items-center space-x-2 font-mono text-xs tabular-nums bg-tv-bg px-2.5 py-1 rounded-lg border border-tv-border">
+                <span id="feedDot" class="w-2 h-2 rounded-full bg-tv-up live-dot"></span>
+                <span id="headerPrice" class="font-bold text-white">--</span>
+                <span id="headerChange" class="text-[11px] font-semibold text-tv-up">+0.00%</span>
+            </div>
+            <button id="accountBtn" title="Tài khoản cá nhân & Lưu thiết lập" class="flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-tv-bg hover:bg-tv-hover border border-tv-border text-xs text-white shrink-0">
+                <span id="accountAvatar" class="w-5 h-5 rounded-full bg-tv-active/20 text-tv-active font-bold text-[11px] flex items-center justify-center shrink-0">?</span>
+                <span id="accountNameLabel" class="font-semibold max-w-[95px] truncate">Đăng nhập</span>
+            </button>
+            <button id="resetAllStateBtn" title="Reset mặc định" class="p-1.5 rounded-lg bg-tv-bg hover:bg-tv-hover border border-tv-border text-tv-muted hover:text-white"><i data-lucide="rotate-ccw" class="w-4 h-4"></i></button>
+            <button id="toggleWatchlistBtn" title="Ẩn / Hiện Danh sách theo dõi" class="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-tv-active/15 hover:bg-tv-hover border border-tv-active/50 text-tv-active text-xs font-semibold shrink-0 transition-colors">
+                <i data-lucide="list-filter" class="w-4 h-4"></i>
+                <span class="hidden md:inline">Theo dõi</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 2. WORKSPACE -->
+    <div class="flex-1 flex min-h-0 relative overflow-hidden">
+        <!-- LEFT TOOLS -->
+        <aside id="leftToolbar" class="w-10 sm:w-11 bg-tv-panel border-r border-tv-border flex flex-col items-center py-2 space-y-1 shrink-0 z-10 overflow-y-auto no-scrollbar"></aside>
+
+        <!-- CENTER CHART + PINE EDITOR -->
+        <div class="flex-1 flex flex-col min-w-0 min-h-0 relative bg-tv-bg">
+            <main id="chartContainer" class="flex-1 relative bg-tv-bg overflow-hidden min-h-[180px]">
+                <!-- Ô XỔ XUỐNG CHỌN LOẠI TỶ GIÁ QUY ĐỔI NGAY GÓC PHẢI KHUNG THƯỚC GIÁ -->
+                <div id="currencyAxisControl" class="absolute top-0 right-0 w-[72px] z-20 bg-tv-panel/95 border-l border-b border-tv-border flex flex-col items-stretch">
+                    <div class="relative flex items-center">
+                        <select id="currencySelect" title="Chọn đơn vị tiền tệ quy đổi trên thước giá" class="w-full appearance-none bg-transparent hover:bg-tv-hover text-white font-mono font-bold text-[10px] pl-1.5 pr-4 py-1 cursor-pointer focus:outline-none">
+                            <option value="USD" class="bg-tv-panel text-white">USD</option>
+                            <option value="VND" class="bg-tv-panel text-white">VND</option>
+                            <option value="EUR" class="bg-tv-panel text-white">EUR</option>
+                            <option value="JPY" class="bg-tv-panel text-white">JPY</option>
+                            <option value="KRW" class="bg-tv-panel text-white">KRW</option>
+                            <option value="CNY" class="bg-tv-panel text-white">CNY</option>
+                            <option value="GBP" class="bg-tv-panel text-white">GBP</option>
+                            <option value="AUD" class="bg-tv-panel text-white">AUD</option>
+                            <option value="SGD" class="bg-tv-panel text-white">SGD</option>
+                        </select>
+                        <i data-lucide="chevron-down" class="w-3 h-3 text-tv-muted pointer-events-none absolute right-1"></i>
+                    </div>
+                    <button id="editCurrencyRateBtn" title="Chỉnh tỷ giá quy đổi thủ công (1 USD = ?)" class="hidden text-[9px] font-mono text-amber-400 hover:bg-tv-hover px-1.5 py-0.5 border-t border-tv-border/60 text-left truncate">
+                        1$ = 25,450
+                    </button>
+                </div>
+                <!-- TOP-LEFT LEGEND + COLLAPSIBLE INDI PILLS & QUICK SETTINGS -->
+                <div class="absolute top-2 left-2.5 z-10 pointer-events-auto max-w-[calc(100%-82px)]">
+                    <div class="bg-tv-bg/85 backdrop-blur-xs border border-tv-border/60 rounded-lg px-2.5 py-1 text-[11px] font-mono tabular-nums inline-flex flex-wrap items-center gap-x-2">
+                        <span id="legendHeader" class="font-sans font-bold text-white text-xs">CRYPTO:BTCUSD · 1H</span>
+                        <span>M <b id="legOpen" class="text-tv-up">--</b></span>
+                        <span>C <b id="legHigh" class="text-tv-up">--</b></span>
+                        <span>T <b id="legLow" class="text-tv-up">--</b></span>
+                        <span>Đ <b id="legClose" class="text-tv-up">--</b></span>
+                        <span id="legChangePct" class="text-tv-up font-semibold">(+0.00%)</span>
+                    </div>
+
+                    <!-- Mũi tên ẩn/hiện chỉ báo góc trái + Lối tắt thiết lập -->
+                    <div class="mt-1 flex flex-col items-start">
+                        <div class="flex items-center space-x-1">
+                            <button id="toggleOverlayListBtn" title="Ẩn / Hiện danh sách chỉ báo" class="hidden items-center space-x-1 px-2 py-0.5 rounded-md bg-tv-panel/95 hover:bg-tv-hover border border-tv-border text-[11px] text-white shadow transition">
+                                <i id="overlayChevronIcon" data-lucide="chevron-up" class="w-3.5 h-3.5 text-tv-active"></i>
+                                <span id="overlayCountLabel" class="font-mono font-bold">0</span>
+                            </button>
+                            <button id="quickIndSettingsShortcut" title="Lối tắt thiết lập thông số & màu sắc chỉ báo" class="hidden items-center space-x-1 px-2 py-0.5 rounded-md bg-tv-panel/95 hover:bg-tv-hover border border-tv-border text-[11px] text-tv-muted hover:text-white shadow transition">
+                                <i data-lucide="sliders-horizontal" class="w-3 h-3 text-amber-400"></i>
+                                <span>Thiết lập Indi</span>
+                            </button>
+                            <button id="removeAllIndicatorsBtn" title="Xóa toàn bộ chỉ báo đang chạy trên biểu đồ" class="hidden items-center space-x-1 px-2 py-0.5 rounded-md bg-tv-panel/95 hover:bg-tv-down/20 border border-tv-border hover:border-tv-down/50 text-[11px] text-tv-muted hover:text-tv-down shadow transition">
+                                <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                <span>Xóa hết</span>
+                            </button>
+                        </div>
+                        <div id="activeOverlayList" class="mt-1 flex flex-col space-y-1 max-h-44 overflow-y-auto thin-scrollbar"></div>
+                    </div>
+                </div>
+
+                <!-- Draw Prompt & Text Popup -->
+                <div id="drawPromptPill" class="hidden absolute top-14 left-1/2 -translate-x-1/2 z-10 bg-tv-panel/95 border border-tv-active text-white px-3 py-1 rounded-full text-xs shadow-lg flex items-center space-x-2">
+                    <span class="w-2 h-2 rounded-full bg-tv-active animate-ping"></span>
+                    <span id="drawPromptText">Click điểm đầu tiên</span>
+                    <button id="cancelDrawBtn" class="text-tv-muted hover:text-white font-bold pl-1">✕</button>
+                </div>
+
+                <div id="textAnnotationPopup" class="hidden absolute z-30 bg-tv-panel border border-tv-active rounded-xl p-2 shadow-2xl flex items-center space-x-1.5">
+                    <input id="textAnnotationInput" type="text" placeholder="Ghi chú..." class="bg-tv-bg border border-tv-border rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none w-44">
+                    <button id="confirmTextAnnotationBtn" class="px-2.5 py-1 rounded-lg bg-tv-active text-white text-xs font-semibold">Lưu</button>
+                    <button id="cancelTextAnnotationBtn" class="px-2 py-1 rounded-lg bg-tv-bg text-tv-muted text-xs">Hủy</button>
+                </div>
+
+                <!-- LOG / Auto Scale ('A') -->
+                <div id="scaleControlsBar" class="absolute bottom-7 right-[70px] z-10 flex items-center space-x-1">
+                    <button id="logScaleBtn" class="px-1.5 h-6 rounded bg-tv-panel/90 border border-tv-border text-tv-muted hover:text-white font-bold text-[10px]">LOG</button>
+                    <button id="autoScaleBtn" title="Khôi phục tự động co giãn (Auto Scale)" class="hidden px-1.5 h-6 rounded bg-tv-active text-white border border-tv-active font-bold text-[11px] flex items-center justify-center shadow-lg">A</button>
+                </div>
+
+                <canvas id="priceCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+            </main>
+
+            <!-- DOCKED PINE SCRIPT / JS CODE EDITOR -->
+            <section id="pineEditorPanel" class="hidden bg-tv-bg border-t-2 border-tv-border flex flex-col shrink-0 z-20" style="height: 245px;">
+                <div class="h-9 bg-tv-panel border-b border-tv-border px-3 flex items-center justify-between gap-2 shrink-0">
+                    <div class="flex items-center space-x-2 min-w-0">
+                        <span class="text-xs font-bold text-emerald-400 shrink-0">Pine Editor</span>
+                        <span id="editorOwnerBadge" class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-[10px] text-emerald-300 font-semibold shrink-0">Kho riêng: Khách</span>
+                        <input id="editorScriptName" type="text" value="Custom Indicator" placeholder="Tên chỉ báo riêng..." class="bg-tv-bg border border-tv-border rounded px-2 py-0.5 text-xs text-white w-32 sm:w-44 focus:outline-none focus:border-tv-active">
+                        <select id="editorTemplateSelect" class="bg-tv-bg border border-tv-border rounded px-2 py-0.5 text-[11px] text-tv-text focus:outline-none max-w-[180px]"></select>
+                    </div>
+                    <div class="flex items-center space-x-1.5 shrink-0">
+                        <button id="newCustomScriptBtn" title="Tạo code chỉ báo mới từ đầu" class="px-2 py-1 rounded bg-tv-bg hover:bg-tv-hover border border-tv-border text-xs text-tv-text">+ Mới</button>
+                        <button id="addScriptToChartBtn" class="px-2.5 py-1 rounded bg-tv-active hover:bg-blue-600 text-white text-xs font-semibold">Thêm / Cập nhật biểu đồ</button>
+                        <button id="saveScriptToLibBtn" title="Lưu code vào kho riêng của tài khoản đang đăng nhập" class="px-2.5 py-1 rounded bg-emerald-600/20 hover:bg-emerald-600 border border-emerald-500/50 text-emerald-300 hover:text-white text-xs font-semibold">Lưu kho riêng</button>
+                        <button id="closeEditorBtn" class="p-1 text-tv-muted hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+                </div>
+                <textarea id="pineCodeTextarea" spellcheck="false" class="flex-1 bg-[#0d1017] text-emerald-300 font-mono text-xs p-3 focus:outline-none resize-none thin-scrollbar"></textarea>
+            </section>
+        </div>
+
+        <!-- RESIZER HANDLE FOR WATCHLIST (Kéo chuột thu gọn / mở rộng) -->
+        <div id="watchlistResizer" title="Kéo trái / phải để thay đổi độ rộng danh sách theo dõi (Nhấp đúp để đặt lại)" class="w-1.5 hover:w-1.5 bg-tv-border/60 hover:bg-tv-active active:bg-tv-active cursor-col-resize shrink-0 z-20 transition-colors flex items-center justify-center group select-none">
+            <div class="w-0.5 h-8 rounded-full bg-tv-muted/50 group-hover:bg-white"></div>
+        </div>
+
+        <!-- RIGHT WATCHLIST (Giống TradingView) -->
+        <aside id="watchlistSidebar" style="width: 268px;" class="bg-tv-panel flex flex-col shrink-0 z-10 select-none overflow-hidden">
+            <!-- Header thanh tiêu đề Watchlist -->
+            <div class="px-2.5 py-2 border-b border-tv-border flex items-center justify-between gap-1 shrink-0">
+                <div class="flex items-center space-x-1.5 min-w-0">
+                    <span class="text-xs font-bold text-white truncate">Danh sách theo dõi</span>
+                    <span id="watchlistCountBadge" class="text-[10px] px-1.5 py-0.2 rounded bg-tv-bg text-tv-muted font-mono">0</span>
+                </div>
+                <div class="flex items-center space-x-1 shrink-0">
+                    <button id="addWatchlistSymbolBtn" title="Thêm mã vào danh sách theo dõi (+)" class="p-1 rounded hover:bg-tv-hover text-tv-text hover:text-white">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                    </button>
+                    <button id="closeWatchlistSidebarBtn" title="Thu gọn / Ẩn danh sách theo dõi" class="p-1 rounded hover:bg-tv-hover text-tv-muted hover:text-white">
+                        <i data-lucide="panel-right-close" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bộ lọc cờ đánh dấu màu (Flag Filter giống TradingView) -->
+            <div class="px-2.5 py-1.5 border-b border-tv-border/70 bg-tv-bg/40 flex items-center justify-between text-[10px] shrink-0">
+                <div id="watchlistFlagFilters" class="flex items-center space-x-1">
+                    <button data-flag="all" class="px-1.5 py-0.5 rounded bg-tv-active/20 text-tv-active font-bold">Tất cả</button>
+                    <button data-flag="red" title="Lọc cờ đỏ" class="w-4 h-4 rounded flex items-center justify-center hover:bg-tv-hover"><span class="w-2.5 h-2.5 rounded-full bg-[#f23645]"></span></button>
+                    <button data-flag="orange" title="Lọc cờ cam" class="w-4 h-4 rounded flex items-center justify-center hover:bg-tv-hover"><span class="w-2.5 h-2.5 rounded-full bg-[#ff9800]"></span></button>
+                    <button data-flag="green" title="Lọc cờ xanh lá" class="w-4 h-4 rounded flex items-center justify-center hover:bg-tv-hover"><span class="w-2.5 h-2.5 rounded-full bg-[#089981]"></span></button>
+                    <button data-flag="blue" title="Lọc cờ xanh dương" class="w-4 h-4 rounded flex items-center justify-center hover:bg-tv-hover"><span class="w-2.5 h-2.5 rounded-full bg-[#2962ff]"></span></button>
+                </div>
+                <span class="text-[9px] text-emerald-400 font-mono flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>LIVE</span>
+            </div>
+
+            <!-- Tiêu đề cột có thể bấm để sắp xếp (Mã | Giá cuối | Thay đổi %) -->
+            <div class="px-2.5 py-1.5 border-b border-tv-border/80 grid grid-cols-12 text-[10px] font-semibold text-tv-muted shrink-0 bg-tv-panel">
+                <button data-sort="symbol" class="col-span-5 text-left hover:text-white flex items-center space-x-0.5 truncate">
+                    <span>Mã</span><span id="sortInd_symbol" class="text-tv-active"></span>
+                </button>
+                <button data-sort="price" class="col-span-4 text-right hover:text-white flex items-center justify-end space-x-0.5">
+                    <span id="sortInd_price" class="text-tv-active"></span><span>Giá cuối</span>
+                </button>
+                <button data-sort="changePct" class="col-span-3 text-right hover:text-white flex items-center justify-end space-x-0.5">
+                    <span id="sortInd_changePct" class="text-tv-active"></span><span>Thay đổi%</span>
+                </button>
+            </div>
+
+            <!-- Danh sách các mã theo dõi -->
+            <div id="watchlistItems" class="flex-1 overflow-y-auto divide-y divide-tv-border/30 thin-scrollbar"></div>
+
+            <!-- Khung chi tiết mã đang chọn ở đáy giống TradingView -->
+            <div id="watchlistDetailPanel" class="border-t border-tv-border bg-tv-bg/60 p-2.5 shrink-0 space-y-1.5 text-[11px]">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-1.5 min-w-0">
+                        <span id="wlDetailBadge" class="w-5 h-5 rounded-full bg-tv-active/20 text-tv-active font-bold text-[10px] flex items-center justify-center shrink-0">₿</span>
+                        <div class="min-w-0">
+                            <div id="wlDetailTicker" class="font-bold text-white truncate">BTCUSD</div>
+                            <div id="wlDetailName" class="text-[10px] text-tv-muted truncate">Bitcoin / USD</div>
+                        </div>
+                    </div>
+                    <span id="wlDetailCategory" class="text-[9px] px-1.5 py-0.5 rounded bg-tv-panel border border-tv-border text-tv-muted font-mono">CRYPTO</span>
+                </div>
+                <div class="flex items-baseline justify-between pt-0.5 font-mono">
+                    <span id="wlDetailPrice" class="text-sm font-extrabold text-white">--</span>
+                    <span id="wlDetailChange" class="text-[11px] font-semibold text-tv-up">-- (--%)</span>
+                </div>
+                <div class="grid grid-cols-2 gap-1 text-[10px] text-tv-muted pt-1 border-t border-tv-border/50 font-mono">
+                    <div>Cao 24h: <span id="wlDetailHigh" class="text-tv-text">--</span></div>
+                    <div class="text-right">Thấp 24h: <span id="wlDetailLow" class="text-tv-text">--</span></div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- MODAL 1: THƯ VIỆN CHỈ BÁO (CÓ KHO INDI RIÊNG CỦA TỪNG TÀI KHOẢN) -->
+    <div id="indicatorsModal" class="hidden fixed inset-0 bg-black/65 z-40 flex items-center justify-center p-4">
+        <div class="bg-tv-panel border border-tv-border rounded-2xl w-full max-w-lg shadow-2xl flex flex-col max-h-[84dvh]">
+            <div class="px-4 py-3 border-b border-tv-border flex justify-between items-center">
+                <div class="flex items-center space-x-2">
+                    <h3 class="font-bold text-white text-sm">Thư viện Chỉ báo</h3>
+                    <span id="libAccountOwnerBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-semibold">Khách</span>
+                </div>
+                <button id="closeIndicatorsModal" class="text-tv-muted hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="px-4 pt-2 border-b border-tv-border bg-tv-bg/40 flex items-center justify-between text-xs font-semibold">
+                <div class="flex space-x-3">
+                    <button id="tabLibAllBtn" class="pb-2 border-b-2 border-tv-active text-white">Tất cả chỉ báo</button>
+                    <button id="tabLibPersonalBtn" class="pb-2 border-b-2 border-transparent text-tv-muted hover:text-white">Indi riêng của tôi (<span id="personalIndCountBadge">0</span>)</button>
+                </div>
+                <button id="openEditorFromLibBtn" class="mb-1.5 px-2.5 py-1 rounded bg-emerald-600/20 hover:bg-emerald-600 border border-emerald-500/40 text-emerald-300 hover:text-white text-[11px]">+ Viết Indi riêng</button>
+            </div>
+            <div class="p-3 border-b border-tv-border"><input id="indSearchInput" type="text" placeholder="Tìm tên chỉ báo hoặc code cá nhân..." class="bg-tv-bg border border-tv-border rounded-xl px-3 py-1.5 text-xs text-white w-full focus:outline-none focus:border-tv-active"></div>
+            <div id="indicatorLibraryList" class="p-3 space-y-2 overflow-y-auto thin-scrollbar flex-1"></div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: THIẾT LẬP THÔNG SỐ, TẮT/MỞ CHỨC NĂNG, MÀU SẮC & XEM MÃ CODE INDI -->
+    <div id="indSettingsModal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+        <div class="bg-tv-panel border border-tv-border rounded-2xl w-full max-w-lg shadow-2xl flex flex-col max-h-[88dvh] overflow-hidden">
+            <div class="px-4 py-3 border-b border-tv-border flex justify-between items-center shrink-0">
+                <div class="flex items-center space-x-2">
+                    <i data-lucide="settings" class="w-4 h-4 text-tv-active"></i>
+                    <h3 id="indSettingsTitle" class="font-bold text-white text-sm">Thiết lập Chỉ báo</h3>
+                </div>
+                <button id="closeIndSettingsModal" class="text-tv-muted hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <!-- Tabs: Thông số & Tắt/Mở | Mã nguồn Code -->
+            <div class="flex border-b border-tv-border bg-tv-bg/60 px-4 text-xs font-semibold shrink-0">
+                <button id="tabIndParamsBtn" class="py-2.5 px-3 border-b-2 border-tv-active text-white">Đầu vào, Chức năng & Màu</button>
+                <button id="tabIndCodeBtn" class="py-2.5 px-3 border-b-2 border-transparent text-tv-muted hover:text-white">Xem / Sửa Mã Code</button>
+            </div>
+            <div id="indSettingsParamsPane" class="p-4 space-y-4 overflow-y-auto thin-scrollbar flex-1 text-xs"></div>
+            <div id="indSettingsCodePane" class="hidden p-3 flex-1 flex flex-col min-h-[220px]">
+                <textarea id="indModalCodeTextarea" spellcheck="false" class="flex-1 w-full bg-[#0d1017] border border-tv-border rounded-xl p-3 font-mono text-xs text-emerald-300 focus:outline-none resize-none thin-scrollbar"></textarea>
+            </div>
+            <div class="px-4 py-3 bg-tv-bg border-t border-tv-border flex justify-between items-center gap-2 shrink-0">
+                <div class="flex items-center space-x-3">
+                    <button id="openInMainEditorBtn" class="text-xs text-emerald-400 hover:underline flex items-center space-x-1">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                        <span>Sửa ở trình lớn</span>
+                    </button>
+                    <button id="deleteIndFromSettingsBtn" class="text-xs text-tv-down hover:underline flex items-center space-x-1 font-semibold">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span>Xóa khỏi biểu đồ</span>
+                    </button>
+                </div>
+                <div class="flex space-x-2">
+                    <button id="cancelIndSettingsBtn" class="px-3 py-1.5 rounded-lg bg-tv-panel border border-tv-border text-xs text-tv-muted hover:text-white">Hủy</button>
+                    <button id="applyIndSettingsBtn" class="px-4 py-1.5 rounded-lg bg-tv-active hover:bg-blue-600 text-white font-semibold text-xs">Áp dụng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: CHỌN MÃ & THÊM VÀO DANH SÁCH THEO DÕI -->
+    <div id="symbolModal" class="hidden fixed inset-0 bg-black/60 z-40 flex items-center justify-center p-4">
+        <div class="bg-tv-panel border border-tv-border rounded-2xl w-full max-w-md shadow-2xl flex flex-col max-h-[78dvh]">
+            <div class="px-4 py-3 border-b border-tv-border flex justify-between items-center">
+                <h3 id="symbolModalTitle" class="font-bold text-white text-sm">Tìm kiếm & Thêm mã theo dõi</h3>
+                <button id="closeSymbolModal" class="text-tv-muted hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="p-2.5 border-b border-tv-border">
+                <input id="symbolSearchInput" type="text" placeholder="Nhập mã (vd: BTC, ETH, SOL, XAU, XRP, DOGE...)" class="w-full bg-tv-bg border border-tv-border rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-tv-active">
+            </div>
+            <div id="symbolSearchResults" class="flex-1 overflow-y-auto divide-y divide-tv-border/40 p-2 thin-scrollbar"></div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: TÀI KHOẢN GOOGLE / ĐĂNG KÝ CÁ NHÂN & LƯU THIẾT LẬP -->
+    <div id="authModal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+        <div class="bg-tv-panel border border-tv-border rounded-2xl w-full max-w-md shadow-2xl flex flex-col max-h-[90dvh] overflow-hidden">
+            <div class="px-4 py-3 border-b border-tv-border flex justify-between items-center shrink-0">
+                <div class="flex items-center space-x-2">
+                    <i data-lucide="user-check" class="w-4 h-4 text-emerald-400"></i>
+                    <h3 class="font-bold text-white text-sm">Tài khoản Cá nhân & Đồng bộ Biểu đồ</h3>
+                </div>
+                <button id="closeAuthModal" class="text-tv-muted hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+
+            <div class="p-4 space-y-4 overflow-y-auto thin-scrollbar text-xs">
+                <!-- Banner tài khoản đang đăng nhập -->
+                <div id="authCurrentBanner" class="hidden bg-emerald-500/10 border border-emerald-500/40 rounded-xl p-3 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="text-white font-bold truncate" id="authBannerName">--</div>
+                        <div class="text-[11px] text-emerald-300 truncate" id="authBannerEmail">--</div>
+                    </div>
+                    <button id="authSignOutBtn" class="px-2.5 py-1.5 rounded-lg bg-tv-down/20 hover:bg-tv-down text-tv-down hover:text-white font-semibold shrink-0">Đăng xuất</button>
+                </div>
+
+                <!-- 1. Gán tài khoản Google -->
+                <div class="bg-tv-bg/70 border border-tv-border rounded-xl p-3 space-y-2.5">
+                    <div class="font-bold text-white flex items-center space-x-1.5">
+                        <span class="w-4 h-4 rounded-full bg-white text-[#131722] font-extrabold text-[10px] flex items-center justify-center">G</span>
+                        <span>Gán tài khoản Google cá nhân</span>
+                    </div>
+                    <p class="text-[11px] text-tv-muted">Mọi chỉ báo, đường vẽ, khung thời gian và vị trí biểu đồ sẽ tự động lưu riêng theo Gmail của bạn.</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input id="googleQuickEmailInput" type="email" placeholder="Nhập Gmail (vd: ten@gmail.com)" class="bg-tv-panel border border-tv-border rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:border-tv-active">
+                        <input id="googleQuickNameInput" type="text" placeholder="Tên hiển thị (tùy chọn)" class="bg-tv-panel border border-tv-border rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:border-tv-active">
+                    </div>
+                    <button id="googleSignInBtn" class="w-full py-2 rounded-lg bg-white hover:bg-gray-100 text-[#131722] font-bold flex items-center justify-center space-x-2 shadow">
+                        <span>Gán / Đăng nhập với Google</span>
+                    </button>
+                </div>
+
+                <!-- 2. Đăng ký / Đăng nhập tài khoản riêng bằng Email & Mật khẩu -->
+                <div class="bg-tv-bg/70 border border-tv-border rounded-xl p-3 space-y-2.5">
+                    <div class="flex border-b border-tv-border pb-1.5 space-x-3 font-bold">
+                        <button id="tabAuthLoginBtn" class="text-tv-active border-b-2 border-tv-active pb-1">Đăng nhập</button>
+                        <button id="tabAuthRegisterBtn" class="text-tv-muted hover:text-white pb-1">Đăng ký tài khoản mới</button>
+                    </div>
+                    <input id="authNameInput" type="text" placeholder="Họ tên / Biệt danh" class="hidden w-full bg-tv-panel border border-tv-border rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:border-tv-active">
+                    <input id="authEmailInput" type="email" placeholder="Email đăng nhập" class="w-full bg-tv-panel border border-tv-border rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:border-tv-active">
+                    <input id="authPasswordInput" type="password" placeholder="Mật khẩu" class="w-full bg-tv-panel border border-tv-border rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:border-tv-active">
+                    <button id="authSubmitBtn" class="w-full py-2 rounded-lg bg-tv-active hover:bg-blue-600 text-white font-bold">Đăng nhập vào không gian riêng</button>
+                </div>
+
+                <!-- 3. Chuyển nhanh tài khoản đã lưu trên thiết bị -->
+                <div class="space-y-1.5">
+                    <div class="font-bold text-white text-[11px]">Tài khoản đã gắn trên thiết bị này:</div>
+                    <div id="savedAccountsList" class="space-y-1.5 max-h-28 overflow-y-auto thin-scrollbar"></div>
+                </div>
+
+                <!-- 4. Sao lưu / Đồng bộ đám mây (Firebase Config hoặc File JSON) -->
+                <details class="bg-tv-bg/50 border border-tv-border/70 rounded-xl p-2.5">
+                    <summary class="cursor-pointer font-semibold text-tv-muted hover:text-white">Tùy chọn đồng bộ Cloud (Firebase) & Sao lưu File</summary>
+                    <div class="mt-2.5 space-y-2">
+                        <div class="flex gap-2">
+                            <button id="exportProfileBtn" class="flex-1 py-1.5 rounded-lg bg-tv-panel hover:bg-tv-hover border border-tv-border text-white font-semibold">Xuất file cấu hình (.json)</button>
+                            <label class="flex-1 py-1.5 rounded-lg bg-tv-panel hover:bg-tv-hover border border-tv-border text-white font-semibold text-center cursor-pointer">
+                                Nhập file (.json)
+                                <input id="importProfileInput" type="file" accept=".json" class="hidden">
+                            </label>
+                        </div>
+                        <p class="text-[10px] text-tv-muted">Muốn dùng Google OAuth thật & đồng bộ đa thiết bị qua Firebase, dán JSON Firebase Config vào ô dưới:</p>
+                        <textarea id="firebaseConfigInput" rows="3" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}' class="w-full bg-tv-panel border border-tv-border rounded-lg p-2 font-mono text-[10px] text-emerald-300 focus:outline-none"></textarea>
+                        <button id="saveFirebaseConfigBtn" class="w-full py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">Lưu cấu hình Firebase Cloud</button>
+                    </div>
+                </details>
+            </div>
+        </div>
+    </div>
+
+    <!-- TIMEFRAME DROPDOWN MENU (Giống TradingView) -->
+    <div id="timeframeDropdownMenu" class="hidden fixed z-50 w-52 bg-tv-panel border border-tv-border rounded-xl shadow-2xl py-1.5 text-xs select-none">
+        <div class="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-tv-muted flex justify-between items-center border-b border-tv-border/60">
+            <span>Khung thời gian</span>
+            <span class="text-[9px] font-normal text-amber-400">★ Ghim thanh trên</span>
+        </div>
+        <div id="timeframeDropdownList" class="max-h-72 overflow-y-auto thin-scrollbar divide-y divide-tv-border/25"></div>
+    </div>
+
+    <!-- FIBONACCI / DRAWING SUBMENU POPUP -->
+    <div id="toolSubmenuPopup" class="hidden fixed z-50 w-56 bg-tv-panel border border-tv-border rounded-xl shadow-2xl py-1.5 text-xs select-none"></div>
+
+    <!-- FLOATING TOOLBAR CHO HÌNH VẼ ĐANG CHỌN (Giống TradingView) -->
+    <div id="selectedDrawingToolbar" class="hidden fixed z-40 bg-tv-panel/95 backdrop-blur-xs border border-tv-border rounded-xl px-2 py-1 shadow-2xl flex items-center space-x-1.5 text-xs">
+        <span id="selDrawTypeLabel" class="text-[11px] font-semibold text-white px-1.5">Đường xu hướng</span>
+        <div class="h-3.5 w-[1px] bg-tv-border"></div>
+        <button data-dcol="#2962ff" class="w-4 h-4 rounded-full bg-[#2962ff] border border-white/30" title="Xanh dương"></button>
+        <button data-dcol="#facc15" class="w-4 h-4 rounded-full bg-[#facc15] border border-white/30" title="Vàng"></button>
+        <button data-dcol="#089981" class="w-4 h-4 rounded-full bg-[#089981] border border-white/30" title="Xanh lá"></button>
+        <button data-dcol="#f23645" class="w-4 h-4 rounded-full bg-[#f23645] border border-white/30" title="Đỏ"></button>
+        <button data-dcol="#e040fb" class="w-4 h-4 rounded-full bg-[#e040fb] border border-white/30" title="Tím"></button>
+        <button data-dcol="#ffffff" class="w-4 h-4 rounded-full bg-[#ffffff] border border-white/30" title="Trắng"></button>
+        <div class="h-3.5 w-[1px] bg-tv-border"></div>
+        <button id="selDrawStyleCycleBtn" title="Đổi kiểu nét (Liền / Đứt / Chấm)" class="px-1.5 py-0.5 rounded bg-tv-bg hover:bg-tv-hover border border-tv-border text-[10px] font-mono text-tv-text">Nét liền</button>
+        <button id="selDrawWidthCycleBtn" title="Đổi độ dày nét" class="px-1.5 py-0.5 rounded bg-tv-bg hover:bg-tv-hover border border-tv-border text-[10px] font-mono text-tv-text">2px</button>
+        <button id="selDrawSettingsBtn" title="Thiết lập bằng tay các chức năng hiển thị & tọa độ của công cụ" class="flex items-center space-x-1 px-2 py-0.5 rounded bg-tv-active/20 hover:bg-tv-active border border-tv-active/50 text-[10px] font-semibold text-white">
+            <i data-lucide="sliders-horizontal" class="w-3 h-3"></i>
+            <span>Thiết lập</span>
+        </button>
+        <button id="selDrawCloneBtn" title="Nhân bản hình vẽ (Ctrl+D)" class="p-1 rounded hover:bg-tv-hover text-tv-muted hover:text-white"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+        <button id="selDrawDeleteBtn" title="Xóa hình vẽ (Delete / Backspace)" class="p-1 rounded hover:bg-tv-down/20 text-tv-muted hover:text-tv-down"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+    </div>
+
+    <!-- MODAL 5: THIẾT LẬP THỦ CÔNG CÔNG CỤ VẼ (GIỐNG TRADINGVIEW) -->
+    <div id="drawingSettingsModal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+        <div class="bg-tv-panel border border-tv-border rounded-2xl w-full max-w-md shadow-2xl flex flex-col max-h-[88dvh] overflow-hidden">
+            <div class="px-4 py-3 border-b border-tv-border flex justify-between items-center shrink-0">
+                <div class="flex items-center space-x-2">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4 text-tv-active"></i>
+                    <h3 id="drawSettingsTitle" class="font-bold text-white text-sm">Thiết lập Công cụ vẽ</h3>
+                </div>
+                <button id="closeDrawSettingsModal" class="text-tv-muted hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="flex border-b border-tv-border bg-tv-bg/60 px-4 text-xs font-semibold shrink-0">
+                <button id="tabDrawStyleBtn" class="py-2.5 px-3 border-b-2 border-tv-active text-white">Hiển thị & Kiểu dáng</button>
+                <button id="tabDrawCoordsBtn" class="py-2.5 px-3 border-b-2 border-transparent text-tv-muted hover:text-white">Tọa độ giá & Mức</button>
+            </div>
+            <div id="drawSettingsStylePane" class="p-4 space-y-3 overflow-y-auto thin-scrollbar flex-1 text-xs"></div>
+            <div id="drawSettingsCoordsPane" class="hidden p-4 space-y-3 overflow-y-auto thin-scrollbar flex-1 text-xs"></div>
+            <div class="px-4 py-3 bg-tv-bg border-t border-tv-border flex justify-between items-center gap-2 shrink-0">
+                <button id="resetDrawSettingsBtn" class="text-xs text-tv-muted hover:text-white">Mặc định</button>
+                <div class="flex space-x-2">
+                    <button id="cancelDrawSettingsBtn" class="px-3 py-1.5 rounded-lg bg-tv-panel border border-tv-border text-xs text-tv-muted hover:text-white">Hủy</button>
+                    <button id="applyDrawSettingsBtn" class="px-4 py-1.5 rounded-lg bg-tv-active hover:bg-blue-600 text-white font-semibold text-xs">Áp dụng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastArea" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center space-y-1 pointer-events-none"></div>
+
+    <!-- Firebase Compat SDK (tùy chọn khi kích hoạt đồng bộ Cloud) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+    <!-- MODULAR SCRIPTS -->
+    <script src="auth.js"></script>
+    <script src="state.js"></script>
+    <script src="pine_engine.js"></script>
+    <script src="chart_render.js"></script>
+    <script src="chart_interact.js"></script>
+    <script src="watchlist.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

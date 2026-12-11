@@ -1,0 +1,9 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { background: #131722; color: #d1d4dc; overflow: hidden; user-select: none; touch-action: none; }
+.tabular-nums { font-variant-numeric: tabular-nums; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.thin-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
+.thin-scrollbar::-webkit-scrollbar-thumb { background: #2a2e39; border-radius: 4px; }
+@keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.live-dot { animation: pulse-dot 1.5s infinite ease-in-out; }
